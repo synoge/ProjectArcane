@@ -1,0 +1,170 @@
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Archivane</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client",
+    "react/": "https://esm.sh/react@18.3.1/",
+    "react-router-dom": "https://esm.sh/react-router-dom@6.28.0",
+    "lucide-react": "https://esm.sh/lucide-react",
+    "d3": "https://esm.sh/d3@7",
+    "konva": "https://esm.sh/konva",
+    "react-konva": "https://esm.sh/react-konva",
+    "use-image": "https://esm.sh/use-image",
+    "opentype.js": "https://esm.sh/opentype.js",
+    "marked": "https://esm.sh/marked",
+    "dompurify": "https://esm.sh/dompurify",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/"
+  }
+}
+</script>
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+    <style>
+      :root {
+        --bg-app: #070b16;
+        --bg-panel: #10172a;
+        --bg-panel-elevated: #172038;
+        --text-main: #edf2ff;
+        --text-muted: #a7b0c8;
+        --border-radius: 0.5rem;
+        --border-color: #28334f;
+        --font-display: "Cormorant Garamond", serif;
+        --font-body: "Manrope", sans-serif;
+        --font-mono: "JetBrains Mono", monospace;
+        --atelier-copper: #7c82ff;
+        --atelier-verdigris: #5dd8ff;
+        --atelier-ember: #d16745;
+        --color-accent: #7c82ff;
+        --color-accent-soft: rgba(124, 130, 255, 0.16);
+        --color-accent-secondary: #5dd8ff;
+      }
+      html {
+        font-family: var(--font-body);
+      }
+      body {
+        background-color: var(--bg-app);
+        color: var(--text-main);
+        font-family: var(--font-body);
+        background-image:
+          radial-gradient(circle at top left, rgba(124, 130, 255, 0.14), transparent 26%),
+          radial-gradient(circle at top right, rgba(93, 216, 255, 0.12), transparent 22%),
+          linear-gradient(180deg, rgba(255,255,255,0.02), transparent 30%);
+      }
+      
+      /* Enforce dynamic border radius on Tailwind classes */
+      .rounded-sm, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded {
+        border-radius: var(--border-radius) !important;
+      }
+
+      /* Custom scrollbar for the new dark mode aesthetic */
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: var(--bg-app);
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--atelier-copper);
+        border-radius: 4px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #96a3ff;
+        filter: brightness(1.15);
+      }
+      model-viewer {
+        width: 100%;
+        height: 100%;
+        background-color: var(--bg-panel);
+      }
+
+      .font-display {
+        font-family: var(--font-display);
+      }
+      .font-mono {
+        font-family: var(--font-mono);
+      }
+
+      @keyframes pulse-glow {
+        0%, 100% { filter: drop-shadow(0 0 3px rgba(124, 130, 255, 0.45)); }
+        50% { filter: drop-shadow(0 0 10px rgba(124, 130, 255, 0.8)); }
+      }
+      .symbiont-thinking {
+        animation: pulse-glow 1.5s infinite ease-in-out;
+      }
+      
+      /* Light mode overrides for hardcoded dark tailwind classes */
+      .light .bg-gray-900 { background-color: #ffffff; border-color: #e5e7eb; color: #1f2937; }
+      .light .bg-gray-800 { background-color: #f3f4f6; border-color: #e5e7eb; color: #1f2937; }
+      .light .bg-black { background-color: #f9fafb; color: #1f2937; }
+      .light .text-gray-300 { color: #4b5563; }
+      .light .text-gray-400 { color: #6b7280; }
+      .light .text-white { color: #111827; }
+      .light .border-gray-600 { border-color: #d1d5db; }
+      .light .border-gray-700 { border-color: #e5e7eb; }
+      .light .hover\:bg-gray-700:hover { background-color: #e5e7eb; }
+      
+    </style>
+     <!-- Global Error Logger -->
+    <script>
+      window.onerror = function(message, source, lineno, colno, error) {
+        const errorBox = document.createElement('div');
+        errorBox.style.position = 'fixed';
+        errorBox.style.top = '0';
+        errorBox.style.left = '0';
+        errorBox.style.width = '100%';
+        errorBox.style.backgroundColor = '#ff0000';
+        errorBox.style.color = '#ffffff';
+        errorBox.style.padding = '10px';
+        errorBox.style.zIndex = '9999';
+        errorBox.style.fontFamily = 'monospace';
+        errorBox.innerHTML = '<strong>Runtime Error:</strong> ' + message + '<br><small>' + source + ':' + lineno + '</small>';
+        document.body.appendChild(errorBox);
+        console.error(error);
+      };
+    </script>
+</head>
+  <body>
+    <div id="root"></div>
+    <svg width="0" height="0" style="position:absolute">
+      <defs>
+        <linearGradient id="icon-grad-1" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#c084fc" />
+          <stop offset="100%" style="stop-color:#f472b6" />
+        </linearGradient>
+        <linearGradient id="icon-grad-2" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#67e8f9" />
+          <stop offset="100%" style="stop-color:#38bdf8" />
+        </linearGradient>
+        <linearGradient id="icon-grad-3" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#86efac" />
+          <stop offset="100%" style="stop-color:#2dd4bf" />
+        </linearGradient>
+        <linearGradient id="icon-grad-4" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#fde047" />
+          <stop offset="100%" style="stop-color:#fb923c" />
+        </linearGradient>
+        <linearGradient id="icon-grad-5" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#fb7185" />
+          <stop offset="100%" style="stop-color:#ef4444" />
+        </linearGradient>
+        <linearGradient id="icon-grad-6" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#a5b4fc" />
+          <stop offset="100%" style="stop-color:#c4b5fd" />
+        </linearGradient>
+      </defs>
+    </svg>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>

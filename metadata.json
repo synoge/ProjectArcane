@@ -1,0 +1,7 @@
+{
+  "name": "Project Arcane: AI World-Building Suite CMS Integrations with Fragments AI v2 enhanced with Antigravity",
+  "description": "An advanced AI suite that transforms a world-building wiki into a dynamic, AI-powered creative partner. It features a relationship mapper, a world simulator, and lore-grounded content generators to enhance consistency and creativity for writers and game masters.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}

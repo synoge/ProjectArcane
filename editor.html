@@ -1,0 +1,655 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Archivane - Figments Editor</title>
+    <script src="https://unpkg.com/konva@9.3.6/konva.min.js"></script>
+    <style>
+        :root {
+            --color-bg: #12110f;
+            --color-surface-1: #1b1916;
+            --color-surface-2: #24211d;
+            --color-surface-3: #3a342d;
+            --color-text-primary: #ece2d0;
+            --color-text-secondary: #b9af9d;
+            --color-border: #3a342d;
+            --color-primary: #b8753c;
+            --color-primary-hover: #cf8b52;
+            --color-green: #22c55e;
+            --color-red: #d16745;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--color-surface-1);
+            color: var(--color-text-primary);
+            font-family: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            font-size: 14px;
+        }
+
+        .editor-layout {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* --- Toolbar --- */
+        .toolbar {
+            width: 64px;
+            background-color: var(--color-surface-1);
+            border-right: 1px solid var(--color-border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 8px;
+            gap: 8px;
+        }
+        .tool-button {
+            background: none;
+            border: none;
+            color: var(--color-text-secondary);
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .tool-button:hover { background-color: var(--color-surface-3); }
+        .tool-button.active { background-color: var(--color-primary); color: white; }
+        .tool-button svg { width: 20px; height: 20px; }
+        .separator { width: 80%; height: 1px; background-color: var(--color-border); margin: 8px 0; }
+
+        /* --- Main Content --- */
+        .main-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .editor-header {
+            height: 48px;
+            background-color: var(--color-surface-1);
+            border-bottom: 1px solid var(--color-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            flex-shrink: 0;
+        }
+        #canvas-container {
+            flex-grow: 1;
+            background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAACRJREFUOI1jZGRgZPgPyMDIyODYwIAgA0NEKq5wB2JkYWEAAEE8An1iQ28aAAAAAElFTSuQmCC');
+            background-repeat: repeat;
+        }
+        .konvajs-content { cursor: crosshair; }
+
+        /* --- Right Sidebar --- */
+        .right-sidebar {
+            width: 256px;
+            background-color: var(--color-surface-1);
+            border-left: 1px solid var(--color-border);
+            display: flex;
+            flex-direction: column;
+        }
+        .panel { padding: 16px; border-bottom: 1px solid var(--color-border); }
+        .panel h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-secondary); margin: 0 0 12px 0; }
+        label { display: block; font-size: 12px; margin-bottom: 4px; }
+        input[type="range"] { width: 100%; }
+        input[type="color"] { width: 32px; height: 32px; padding: 0; border: none; background: transparent; }
+        .color-input-wrapper { display: flex; align-items: center; gap: 8px; }
+        .color-input-wrapper input[type="text"] { flex-grow: 1; background-color: var(--color-surface-2); border: 1px solid var(--color-border); padding: 4px; border-radius: 4px; font-size: 12px; }
+        
+        /* Layers Panel */
+        #layers-panel-content { flex-grow: 1; overflow-y: auto; }
+        .layer-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .layer-item:hover { background-color: var(--color-surface-2); }
+        .layer-item.selected { background-color: rgba(139, 92, 246, 0.3); }
+        .layer-item-name { flex-grow: 1; margin-left: 8px; }
+        .layer-item-actions button { background: none; border: none; color: var(--color-text-secondary); cursor: pointer; padding: 4px; }
+        .layer-item-actions button:hover { color: var(--color-text-primary); }
+
+        /* --- Modals & Overlays --- */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .modal-content {
+            background-color: var(--color-surface-2);
+            padding: 32px;
+            border-radius: 8px;
+            border: 1px solid var(--color-border);
+            text-align: center;
+        }
+        .modal-content h2 { margin-top: 0; }
+        .modal-content .input-group { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; text-align: left; }
+        .modal-content .button-group { display: flex; gap: 16px; margin-top: 24px; }
+        .modal-content button { flex-grow: 1; padding: 8px; border-radius: 6px; border: none; cursor: pointer; }
+        .modal-content .btn-primary { background-color: var(--color-primary); color: white; }
+        .modal-content .btn-secondary { background-color: var(--color-surface-3); }
+
+        .hidden { display: none; }
+
+        .btn {
+            background-color: var(--color-surface-3);
+            border: none;
+            color: var(--color-text-primary);
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background-color 0.2s;
+        }
+        .btn:hover { background-color: var(--color-surface-3); filter: brightness(1.2); }
+        .btn.btn-save { background-color: var(--color-green); }
+        .btn.btn-save:hover { filter: brightness(1.1); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn svg { width: 14px; height: 14px; }
+    </style>
+</head>
+<body>
+    <div id="new-canvas-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h2>New Canvas</h2>
+            <div class="input-group">
+                <div>
+                    <label for="canvas-width">Width (px)</label>
+                    <input id="canvas-width" type="number" value="1024" class="w-full bg-gray-700 p-2 rounded-md mt-1" style="width: 100%; background: var(--color-surface-3); border: 1px solid var(--color-border); border-radius: 4px; padding: 8px;">
+                </div>
+                <div>
+                    <label for="canvas-height">Height (px)</label>
+                    <input id="canvas-height" type="number" value="1024" class="w-full bg-gray-700 p-2 rounded-md mt-1" style="width: 100%; background: var(--color-surface-3); border: 1px solid var(--color-border); border-radius: 4px; padding: 8px;">
+                </div>
+            </div>
+            <div class="button-group">
+                <button id="cancel-create-btn" class="btn-secondary">Cancel</button>
+                <button id="confirm-create-btn" class="btn-primary">Create</button>
+            </div>
+        </div>
+    </div>
+    <div id="loading-overlay" class="modal-overlay">
+        <div id="loading-spinner"></div>
+    </div>
+
+    <div class="editor-layout">
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <button id="back-btn" class="tool-button" title="Back to Figments"></button>
+            <div class="separator"></div>
+            <button id="brush-tool" class="tool-button active" title="Brush"></button>
+            <button id="eraser-tool" class="tool-button" title="Eraser"></button>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <header class="editor-header">
+                <span id="asset-name" class="text-sm font-semibold">Figments Editor</span>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <button id="export-btn" class="btn"></button>
+                    <button id="save-btn" class="btn btn-save"></button>
+                </div>
+            </header>
+            <main id="canvas-container"></main>
+        </div>
+
+        <!-- Right Sidebar -->
+        <div class="right-sidebar">
+            <!-- Properties -->
+            <div id="properties-panel" class="panel">
+                <h3>Tool Properties</h3>
+                <div id="brush-properties">
+                    <div class="space-y-3">
+                        <div>
+                            <label>Color</label>
+                            <div class="color-input-wrapper">
+                                <input type="color" id="color-picker" value="#ffffff"/>
+                                <input type="text" id="color-hex" value="#ffffff"/>
+                            </div>
+                        </div>
+                        <div>
+                            <label>Size (<span id="size-label">5</span>px)</label>
+                            <input type="range" min="1" max="100" value="5" id="size-slider"/>
+                        </div>
+                         <div>
+                            <label>Opacity (<span id="opacity-label">100</span>%)</label>
+                            <input type="range" min="0.05" max="1" step="0.05" value="1" id="opacity-slider"/>
+                        </div>
+                    </div>
+                </div>
+                 <div id="eraser-properties" class="hidden">
+                    <div>
+                        <label>Size (<span id="eraser-size-label">5</span>px)</label>
+                        <input type="range" min="1" max="100" value="5" id="eraser-size-slider"/>
+                    </div>
+                 </div>
+            </div>
+            <!-- Layers -->
+            <div id="layers-panel" class="panel" style="flex-grow: 1; display: flex; flex-direction: column;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <h3>Layers</h3>
+                    <button id="add-layer-btn" class="tool-button" style="padding: 4px;" title="Add Layer"></button>
+                </div>
+                <div id="layers-panel-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (async function() {
+        // --- CONSTANTS ---
+        const DB_NAME = 'ProjectChimeraDB';
+        const DB_VERSION = 22;
+        const ASSET_STORE = 'assets';
+
+        // --- INLINE SVG ICONS ---
+        const ICONS = {
+            back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+            brush: '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" /><path d="M22 21H7" /><path d="m5 12-5 5" />',
+            eraser: '<path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" /><path d="M22 21H7" /><path d="m5 12-5 5" />',
+            save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" />',
+            download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" x2="12" y1="15" y2="3" />',
+            plus: '<line x1="12" x2="12" y1="5" y2="19" /><line x1="5" x2="19" y1="12" y2="12" />',
+            eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" />',
+            eyeOff: '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" /><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" /><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" /><line x1="2" x2="22" y1="2" y2="22" />',
+            trash: '<path d="M3 6h18" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" />',
+            loader: '<path d="M21 12a9 9 0 1 1-6.219-8.56" />',
+        };
+        
+        function createIcon(name, size=16) {
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('width', size);
+            svg.setAttribute('height', size);
+            svg.setAttribute('viewBox', '0 0 24 24');
+            svg.setAttribute('fill', 'none');
+            svg.setAttribute('stroke', 'currentColor');
+            svg.setAttribute('stroke-width', '2');
+            svg.setAttribute('stroke-linecap', 'round');
+            svg.setAttribute('stroke-linejoin', 'round');
+            svg.innerHTML = ICONS[name];
+            return svg;
+        }
+
+        // --- DOM ELEMENT REFERENCES ---
+        const dom = {
+            newCanvasModal: document.getElementById('new-canvas-modal'),
+            loadingOverlay: document.getElementById('loading-overlay'),
+            confirmCreateBtn: document.getElementById('confirm-create-btn'),
+            cancelCreateBtn: document.getElementById('cancel-create-btn'),
+            canvasWidthInput: document.getElementById('canvas-width'),
+            canvasHeightInput: document.getElementById('canvas-height'),
+            backBtn: document.getElementById('back-btn'),
+            brushTool: document.getElementById('brush-tool'),
+            eraserTool: document.getElementById('eraser-tool'),
+            assetName: document.getElementById('asset-name'),
+            exportBtn: document.getElementById('export-btn'),
+            saveBtn: document.getElementById('save-btn'),
+            canvasContainer: document.getElementById('canvas-container'),
+            propertiesPanel: document.getElementById('properties-panel'),
+            brushProperties: document.getElementById('brush-properties'),
+            eraserProperties: document.getElementById('eraser-properties'),
+            colorPicker: document.getElementById('color-picker'),
+            colorHex: document.getElementById('color-hex'),
+            sizeLabel: document.getElementById('size-label'),
+            sizeSlider: document.getElementById('size-slider'),
+            opacityLabel: document.getElementById('opacity-label'),
+            opacitySlider: document.getElementById('opacity-slider'),
+            eraserSizeLabel: document.getElementById('eraser-size-label'),
+            eraserSizeSlider: document.getElementById('eraser-size-slider'),
+            layersPanelContent: document.getElementById('layers-panel-content'),
+            addLayerBtn: document.getElementById('add-layer-btn'),
+        };
+
+        // --- STATE ---
+        let assetId = null;
+        let asset = null;
+        let layers = [];
+        let selectedLayerId = null;
+        let selectedTool = 'brush';
+        let toolConfig = { color: '#ffffff', size: 5, opacity: 1 };
+        let stage = null;
+        let isDrawing = false;
+        let db = null;
+
+        // --- DATABASE HELPERS ---
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                request.onerror = () => reject('DB Error');
+                request.onsuccess = () => resolve(request.result);
+                // onupgradeneeded is handled by main app, we assume DB is structured
+            });
+        }
+        function getAsset(id) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(ASSET_STORE, 'readonly');
+                const store = tx.objectStore(ASSET_STORE);
+                const request = store.get(id);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+        function saveAsset(assetData) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(ASSET_STORE, 'readwrite');
+                const store = tx.objectStore(ASSET_STORE);
+                const request = store.put(assetData);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        // --- UI RENDERING ---
+        function renderLayersPanel() {
+            dom.layersPanelContent.innerHTML = '';
+            [...layers].reverse().forEach(layer => {
+                const item = document.createElement('div');
+                item.className = 'layer-item';
+                if (layer.id === selectedLayerId) item.classList.add('selected');
+                item.onclick = () => {
+                    selectedLayerId = layer.id;
+                    renderLayersPanel();
+                };
+                
+                const visibilityBtn = document.createElement('button');
+                visibilityBtn.innerHTML = ICONS[layer.isVisible ? 'eye' : 'eyeOff'];
+                visibilityBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    const targetLayer = layers.find(l => l.id === layer.id);
+                    targetLayer.isVisible = !targetLayer.isVisible;
+                    targetLayer.konvaLayer.visible(targetLayer.isVisible);
+                    stage.batchDraw();
+                    renderLayersPanel();
+                };
+
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'layer-item-name';
+                nameSpan.textContent = layer.name;
+                
+                const actionsDiv = document.createElement('div');
+                actionsDiv.className = 'layer-item-actions';
+
+                if (!layer.id.startsWith('layer-base-')) {
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.innerHTML = ICONS.trash;
+                    deleteBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        if (layers.length > 1) {
+                            const layerToRemove = layers.find(l => l.id === layer.id);
+                            layerToRemove.konvaLayer.destroy();
+                            layers = layers.filter(l => l.id !== layer.id);
+                            if (selectedLayerId === layer.id) {
+                                selectedLayerId = layers[0].id;
+                            }
+                            renderLayersPanel();
+                        }
+                    };
+                    actionsDiv.appendChild(deleteBtn);
+                }
+
+                item.appendChild(visibilityBtn);
+                item.appendChild(nameSpan);
+                item.appendChild(actionsDiv);
+                dom.layersPanelContent.appendChild(item);
+            });
+        }
+
+        // --- EVENT HANDLERS & LOGIC ---
+        function handleToolChange(tool) {
+            selectedTool = tool;
+            dom.brushTool.classList.toggle('active', tool === 'brush');
+            dom.eraserTool.classList.toggle('active', tool === 'eraser');
+            dom.brushProperties.classList.toggle('hidden', tool !== 'brush');
+            dom.eraserProperties.classList.toggle('hidden', tool !== 'eraser');
+        }
+
+        async function handleSave() {
+            if (!stage || !asset) return;
+            dom.saveBtn.disabled = true;
+            dom.saveBtn.innerHTML = '';
+            dom.saveBtn.appendChild(createIcon('loader'));
+            
+            try {
+                const dataURL = stage.toDataURL({ pixelRatio: 1 });
+                const base64 = dataURL.split(',')[1];
+                
+                const newAsset = {
+                    ...asset,
+                    id: assetId ? asset.id : `asset-edited-${Date.now()}`,
+                    base64,
+                    promptConfig: { ...asset.promptConfig, prompt: `Advanced edit of: ${asset.promptConfig.prompt}` },
+                    createdAt: assetId ? asset.createdAt : new Date(),
+                    updatedAt: new Date(),
+                };
+                
+                await saveAsset(newAsset);
+                localStorage.setItem('chimera-assets-updated', Date.now().toString());
+                window.location.hash = '/forge';
+            } catch (e) {
+                console.error("Save failed", e);
+                alert("Failed to save asset.");
+            } finally {
+                dom.saveBtn.disabled = false;
+                dom.saveBtn.innerHTML = '';
+                dom.saveBtn.appendChild(createIcon('save'));
+                dom.saveBtn.append(' Save & Close');
+            }
+        }
+        
+        function handleExport() {
+            if (!stage) return;
+            const uri = stage.toDataURL();
+            const link = document.createElement('a');
+            link.download = `edited-asset-${Date.now()}.png`;
+            link.href = uri;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function addLayer() {
+            const newLayerData = {
+                id: `layer-${Date.now()}`,
+                name: `Layer ${layers.length}`,
+                isVisible: true,
+                opacity: 1,
+                lines: [],
+                konvaLayer: new Konva.Layer(),
+            };
+            layers.push(newLayerData);
+            stage.add(newLayerData.konvaLayer);
+            selectedLayerId = newLayerData.id;
+            renderLayersPanel();
+        }
+
+        function initFromAsset(loadedAsset) {
+            asset = loadedAsset;
+            dom.assetName.textContent = `Editing: ${asset.promptConfig.prompt.substring(0, 40)}...`;
+
+            const imageObj = new Image();
+            const isUrl = typeof asset.base64 === 'string' && asset.base64.startsWith('http');
+            if (isUrl) {
+                imageObj.crossOrigin = "Anonymous";
+            }
+            imageObj.src = isUrl ? asset.base64 : `data:image/png;base64,${asset.base64}`;
+
+            imageObj.onerror = () => {
+                alert('Failed to load the base image. It might be from a protected source or the URL is invalid. A blank canvas will be created instead.');
+                dom.newCanvasModal.classList.remove('hidden');
+            };
+            
+            imageObj.onload = () => {
+                stage.width(imageObj.width);
+                stage.height(imageObj.height);
+
+                const baseLayerKonva = new Konva.Layer();
+                const konvaImage = new Konva.Image({ image: imageObj });
+                baseLayerKonva.add(konvaImage);
+                stage.add(baseLayerKonva);
+                
+                const baseLayer = { 
+                    id: `layer-base-${asset.id}`, 
+                    name: 'Base Image', 
+                    isVisible: true, 
+                    opacity: 1, 
+                    lines: [],
+                    konvaLayer: baseLayerKonva,
+                };
+                layers = [baseLayer];
+                addLayer(); // Add an empty layer on top to start drawing
+                selectedLayerId = layers[layers.length - 1].id;
+                renderLayersPanel();
+                stage.batchDraw();
+            };
+        }
+
+        function setupEventListeners() {
+            dom.backBtn.onclick = () => window.history.back();
+            dom.brushTool.onclick = () => handleToolChange('brush');
+            dom.eraserTool.onclick = () => handleToolChange('eraser');
+            dom.saveBtn.onclick = handleSave;
+            dom.exportBtn.onclick = handleExport;
+            dom.addLayerBtn.onclick = addLayer;
+            
+            // Tool config
+            dom.colorPicker.oninput = e => { toolConfig.color = e.target.value; dom.colorHex.value = e.target.value; };
+            dom.colorHex.oninput = e => { toolConfig.color = e.target.value; dom.colorPicker.value = e.target.value; };
+            dom.sizeSlider.oninput = e => { toolConfig.size = Number(e.target.value); dom.sizeLabel.textContent = e.target.value; };
+            dom.opacitySlider.oninput = e => { toolConfig.opacity = Number(e.target.value); dom.opacityLabel.textContent = Math.round(e.target.value * 100); };
+            dom.eraserSizeSlider.oninput = e => { toolConfig.size = Number(e.target.value); dom.eraserSizeLabel.textContent = e.target.value; };
+            
+            // New canvas modal
+            dom.cancelCreateBtn.onclick = () => window.history.back();
+            dom.confirmCreateBtn.onclick = () => {
+                const width = parseInt(dom.canvasWidthInput.value, 10);
+                const height = parseInt(dom.canvasHeightInput.value, 10);
+                dom.newCanvasModal.classList.add('hidden');
+                
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const base64 = canvas.toDataURL().split(',')[1];
+
+                const blankAsset = {
+                    id: `new-canvas-${Date.now()}`,
+                    projectId: assetId ? asset.projectId : 'temp',
+                    base64,
+                    promptConfig: { prompt: `New Canvas (${width}x${height})` },
+                    createdAt: new Date(),
+                };
+                initFromAsset(blankAsset);
+            };
+        }
+        
+        function initIcons() {
+            dom.backBtn.appendChild(createIcon('back'));
+            dom.brushTool.appendChild(createIcon('brush'));
+            dom.eraserTool.appendChild(createIcon('eraser'));
+            dom.saveBtn.append(createIcon('save'), ' Save & Close');
+            dom.exportBtn.append(createIcon('download'), ' Export');
+            dom.addLayerBtn.appendChild(createIcon('plus'));
+            dom.loadingOverlay.querySelector('#loading-spinner').innerHTML = `<svg class="animate-spin" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS.loader}</svg>`;
+        }
+
+        // --- INITIALIZATION ---
+        async function main() {
+            initIcons();
+            setupEventListeners();
+            
+            const params = new URLSearchParams(window.location.search);
+            assetId = params.get('assetId');
+            
+            try {
+                db = await openDB();
+            } catch (e) {
+                alert("Could not open database. Some features might not work.");
+            }
+
+            stage = new Konva.Stage({
+                container: 'canvas-container',
+                width: dom.canvasContainer.clientWidth,
+                height: dom.canvasContainer.clientHeight,
+            });
+
+            stage.on('mousedown touchstart', (e) => {
+                if (!selectedLayerId) return;
+                isDrawing = true;
+                const pos = e.target.getStage()?.getPointerPosition();
+                if (!pos) return;
+
+                const currentLayerData = layers.find(l => l.id === selectedLayerId);
+                if (!currentLayerData) return;
+                
+                currentLayerData.lines.push({ tool: selectedTool, points: [pos.x, pos.y], ...toolConfig });
+                
+                const konvaLine = new Konva.Line({
+                    points: [pos.x, pos.y],
+                    stroke: toolConfig.color,
+                    strokeWidth: toolConfig.size,
+                    opacity: toolConfig.opacity,
+                    tension: 0.5,
+                    lineCap: 'round',
+                    lineJoin: 'round',
+                    globalCompositeOperation: selectedTool === 'eraser' ? 'destination-out' : 'source-over',
+                });
+                currentLayerData.konvaLayer.add(konvaLine);
+            });
+
+            stage.on('mouseup touchend', () => { isDrawing = false; });
+            stage.on('mouseleave', () => { isDrawing = false; });
+
+            stage.on('mousemove touchmove', (e) => {
+                if (!isDrawing || !selectedLayerId) return;
+                const point = e.target.getStage()?.getPointerPosition();
+                if (!point) return;
+
+                const currentLayerData = layers.find(l => l.id === selectedLayerId);
+                const konvaLines = currentLayerData.konvaLayer.find('Line');
+                const lastKonvaLine = konvaLines[konvaLines.length - 1];
+                const lastLineData = currentLayerData.lines[currentLayerData.lines.length - 1];
+
+                if (lastKonvaLine && lastLineData) {
+                    const newPoints = lastKonvaLine.points().concat([point.x, point.y]);
+                    lastKonvaLine.points(newPoints);
+                    lastLineData.points = newPoints;
+                    currentLayerData.konvaLayer.batchDraw();
+                }
+            });
+
+            if (assetId && db) {
+                const loadedAsset = await getAsset(assetId);
+                if (loadedAsset) {
+                    initFromAsset(loadedAsset);
+                } else {
+                    alert('Asset not found!');
+                    dom.newCanvasModal.classList.remove('hidden');
+                }
+            } else {
+                dom.newCanvasModal.classList.remove('hidden');
+            }
+            
+            dom.loadingOverlay.classList.add('hidden');
+        }
+
+        main().catch(console.error);
+    })();
+    </script>
+</body>
+</html>

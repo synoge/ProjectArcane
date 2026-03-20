@@ -1,0 +1,33 @@
+{
+  "name": "archivane",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
+  },
+  "dependencies": {
+    "d3": "7",
+    "dompurify": "latest",
+    "konva": "^9.3.18",
+    "lucide-react": "latest",
+    "marked": "latest",
+    "opentype.js": "latest",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-konva": "^18.2.10",
+    "react-router-dom": "6.28.0",
+    "use-image": "^1.1.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.2.5",
+    "@types/node": "^22.14.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "~5.8.2",
+    "vite": "^6.2.0"
+  }
+}
